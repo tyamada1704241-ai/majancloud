@@ -99,6 +99,17 @@
     </nav>
   </div>
 
+  <div id="number-pad" class="number-pad" hidden aria-label="数字入力パッド">
+    <div class="number-pad-head"><span>数字を入力</span><button type="button" data-key="close" aria-label="閉じる">閉じる ×</button></div>
+    <div class="number-pad-keys">
+      <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+      <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+      <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+      <button type="button" data-key="-">−</button><button type="button" data-key="0">0</button><button type="button" data-key="back">⌫</button>
+      <button type="button" class="wide-key" data-key="clear">入力をクリア</button>
+    </div>
+  </div>
+
   <dialog id="confirm-dialog" class="app-dialog">
     <form method="dialog">
       <div class="eyebrow">CONFIRM RESULT</div>
