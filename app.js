@@ -11,18 +11,43 @@ const defaultState = {
 };
 let state = loadState();
 let pendingGame = null;
+let activeNumberInput = null;
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => (n > 0 ? "+" : "") + Number(n || 0).toLocaleString("ja-JP");
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function loadState(){ try { return {...defaultState, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}")}; } catch { return structuredClone(defaultState); } }
 function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
+function numericValue(value){ return /^-?\\d+$/.test(String(value).trim()) ? Number(value) : null; }
 function showView(name){
   document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===name+"-view"));
   document.querySelectorAll(".nav-item").forEach(v=>v.classList.toggle("active",v.dataset.view===name));
   window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+
+// Mobile-friendly on-screen numeric keypad
+const numberPad = $("number-pad");
+document.addEventListener("focusin", e => {
+  if (e.target.matches(".keypad-input")) {
+    activeNumberInput = e.target;
+    numberPad.hidden = false;
+    numberPad.querySelectorAll("[data-key]").forEach(b => b.classList.toggle("selected", false));
+  }
+});
+numberPad.addEventListener("pointerdown", e => e.preventDefault());
+numberPad.addEventListener("click", e => {
+  const key = e.target.closest("[data-key]")?.dataset.key;
+  if (!key || !activeNumberInput) return;
+  let value = activeNumberInput.value;
+  if (key === "close") { numberPad.hidden = true; activeNumberInput = null; return; }
+  if (key === "clear") value = "";
+  else if (key === "back") value = value.slice(0, -1);
+  else if (key === "-") value = value.startsWith("-") ? value.slice(1) : "-" + value;
+  else if (/^\\d$/.test(key)) value += key;
+  activeNumberInput.value = value;
+  activeNumberInput.dispatchEvent(new Event("input", { bubbles: true }));
+});
 $("open-entry").addEventListener("click",()=>{prepareEntry();showView("entry");});
 $("session-action").addEventListener("click",()=>{
   if(!state.session.active){
@@ -84,14 +109,14 @@ function prepareEntry(){
   $("player-inputs").innerHTML=Array.from({length:count},(_,i)=>`
     <div class="player-row" data-index="${i}">
       <select aria-label="プレイヤー ${i+1}" class="member-select"><option value="">メンバーを選択</option>${active.map(m=>`<option value="${m.id}" ${chosen[i]?.id===m.id?"selected":""}>${esc(m.name)}</option>`).join("")}</select>
-      <input class="score-input" type="number" inputmode="none" step="1" placeholder="スコア">
+      <input class="score-input keypad-input" type="text" inputmode="none" autocomplete="off" readonly placeholder="スコア" aria-label="スコア（数字パッドで入力）">
       <span class="rank-tag">順位 --</span>
     </div>`).join("");
   $("settlement-inputs").innerHTML=chosen.map((m,i)=>`
     <div class="settlement-person" data-index="${i}">
       <strong class="settlement-name">${m?esc(m.name):"プレイヤー "+(i+1)}</strong>
-      ${state.chipsEnabled?'<label>チップ収支</label><input class="chip-input" type="number" inputmode="none" step="1" placeholder="0">':""}
-      <label>役満祝儀収支</label><input class="yakuman-input" type="number" inputmode="none" step="1" placeholder="0">
+      ${state.chipsEnabled?'<label>チップ収支</label><input class="chip-input keypad-input" type="text" inputmode="none" autocomplete="off" readonly placeholder="0" aria-label="チップ収支（数字パッドで入力）">':""}
+      <label>役満祝儀収支</label><input class="yakuman-input keypad-input" type="text" inputmode="none" autocomplete="off" readonly placeholder="0" aria-label="役満祝儀収支（数字パッドで入力）">
     </div>`).join("");
   updateEntry();
 }
@@ -101,7 +126,7 @@ function readPlayers(){
     const member=state.members.find(m=>m.id===memberId);
     const scoreValue=row.querySelector(".score-input").value;
     const settle=$("settlement-inputs").querySelector(`[data-index="${i}"]`);
-    return {memberId,name:member?.name||"",score:scoreValue===""?null:Number(scoreValue),chip:Number(settle?.querySelector(".chip-input")?.value||0),yakuman:Number(settle?.querySelector(".yakuman-input")?.value||0)};
+    return {memberId,name:member?.name||"",score:numericValue(scoreValue),chip:numericValue(settle?.querySelector(".chip-input")?.value||"0")??0,yakuman:numericValue(settle?.querySelector(".yakuman-input")?.value||"0")??0};
   });
 }
 function updateEntry(){
