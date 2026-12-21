@@ -1,3 +1,21 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+// Firebase connection bootstrap. Cloud data sync will be added after access rules are configured.
+const firebaseApp = initializeApp(firebaseConfig);
+const firebaseAuth = getAuth(firebaseApp);
+const firestore = getFirestore(firebaseApp);
+const syncStatus = document.getElementById("sync-status");
+syncStatus.textContent = "Firebase認証中...";
+signInAnonymously(firebaseAuth)
+  .then(() => { syncStatus.textContent = "Firebase認証済（クラウド同期は次段階）"; })
+  .catch(error => {
+    console.error("Firebase authentication failed:", error);
+    syncStatus.textContent = "Firebase接続エラー: " + (error.code || "unknown");
+  });
+
 const STORAGE_KEY = "majancloud-prototype-v1";
 const defaultState = {
   roomName: "MAJAN ROOM",
