@@ -18,7 +18,7 @@ const money = (n) => (n > 0 ? "+" : "") + Number(n || 0).toLocaleString("ja-JP")
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function loadState(){ try { return {...defaultState, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}")}; } catch { return structuredClone(defaultState); } }
 function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
-function numericValue(value){ return /^-?\\d+$/.test(String(value).trim()) ? Number(value) : null; }
+function numericValue(value){ return /^-?\d+$/.test(String(value).trim()) ? Number(value) : null; }
 function showView(name){
   document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===name+"-view"));
   document.querySelectorAll(".nav-item").forEach(v=>v.classList.toggle("active",v.dataset.view===name));
@@ -44,7 +44,7 @@ numberPad.addEventListener("click", e => {
   if (key === "clear") value = "";
   else if (key === "back") value = value.slice(0, -1);
   else if (key === "-") value = value.startsWith("-") ? value.slice(1) : "-" + value;
-  else if (/^\\d$/.test(key)) value += key;
+  else if (/^\d$/.test(key)) value += key;
   activeNumberInput.value = value;
   activeNumberInput.dispatchEvent(new Event("input", { bubbles: true }));
 });
