@@ -53,7 +53,7 @@ $("add-member-form").addEventListener("submit",e=>{
   if(!name)return;
   if(state.members.some(m=>m.name===name)){alert("同じ名前のメンバーが登録されています。別の名前にしてください。");return;}
   state.members.push({id:crypto.randomUUID(),name,active:true,createdAt:new Date().toISOString()});
-  $("new-member-name").value="";saveState();
+  $("new-member-name").value="";saveState();prepareEntry();
 });
 $("members-list").addEventListener("click",e=>{
   const id=e.target.closest("[data-remove]")?.dataset.remove;if(!id)return;
@@ -117,7 +117,7 @@ function updateEntry(){
   const ranked=[...players].filter(p=>p.score!==null).sort((a,b)=>b.score-a.score);
   document.querySelectorAll(".player-row").forEach(row=>{
     const p=players[Number(row.dataset.index)];
-    const rank=ranked.findIndex(x=>x===p)+1;
+    const rank=ranked.findIndex(x=>x.score===p.score)+1;
     row.querySelector(".rank-tag").textContent=p.score===null?"順位 --":`順位 ${rank}`;
   });
   document.querySelectorAll(".settlement-person").forEach((el,i)=>{el.querySelector(".settlement-name").textContent=players[i].name||"プレイヤー "+(i+1);});
@@ -128,7 +128,7 @@ function buildGame(){
   const sorted=[...players].sort((a,b)=>b.score-a.score);
   const fee=type===4?state.fee4:state.fee3;
   players.forEach(p=>{
-    p.rank=sorted.findIndex(x=>x.memberId===p.memberId)+1;
+    p.rank=sorted.findIndex(x=>x.score===p.score)+1;
     p.fee=(type===4?(p.rank===1||p.rank===4):(p.rank===1||p.rank===3))?-fee:0;
     p.final=p.score+p.fee+p.chip+p.yakuman;
   });
@@ -141,13 +141,20 @@ function openConfirmation(){
 }
 function getStats(period="all",type="all"){
   const games=state.games.filter(g=>type==="all"||String(g.type)===type);
-  const relevant=period==="50"?games.slice(-50):games;
-  const map=new Map();
-  relevant.forEach(g=>g.players.forEach(p=>{
-    if(!map.has(p.memberId))map.set(p.memberId,{id:p.memberId,name:p.name,games:0,score:0,final:0,places:[0,0,0,0]});
-    const s=map.get(p.memberId);s.games++;s.score+=p.score;s.final+=p.final;s.places[p.rank-1]++;
+  const byMember=new Map();
+  games.forEach(g=>g.players.forEach(p=>{
+    if(!byMember.has(p.memberId))byMember.set(p.memberId,{id:p.memberId,name:p.name,entries:[]});
+    byMember.get(p.memberId).entries.push({game:g,player:p});
   }));
-  return [...map.values()].sort((a,b)=>b.final-a.final);
+  const stats=[];
+  byMember.forEach(member=>{
+    const entries=period==="50"?member.entries.slice(-50):member.entries;
+    if(!entries.length)return;
+    const s={id:member.id,name:member.name,games:entries.length,score:0,final:0,places:[0,0,0,0]};
+    entries.forEach(({player:p})=>{s.score+=p.score;s.final+=p.final;s.places[p.rank-1]++;});
+    stats.push(s);
+  });
+  return stats.sort((a,b)=>b.final-a.final);
 }
 function renderRanking(){
   const period=$("ranking-period").value,type=$("ranking-type").value;
